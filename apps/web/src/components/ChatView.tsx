@@ -3571,7 +3571,7 @@ export default function ChatView(props: ChatViewProps) {
                     }
                   >
                     <ChildThreadApprovals threadRef={activeThreadRef} />
-                    <ComposerSurface.Shell contextRow={showComposerContextStrip}>
+                    <ComposerSurface.Shell contextRow>
                       <ComposerSurface.Host
                         inert={queuedRunEdit.isSaving}
                         aria-busy={queuedRunEdit.isSaving}
@@ -3841,7 +3841,7 @@ export default function ChatView(props: ChatViewProps) {
                         </div>
                       </div>
                       {showComposerContextStrip && !isServerThread ? null : (
-                        <div className="flex justify-center px-3 pt-1">
+                        <div className="relative z-10 flex justify-center px-3 pt-1">
                           <TeamTagline />
                         </div>
                       )}

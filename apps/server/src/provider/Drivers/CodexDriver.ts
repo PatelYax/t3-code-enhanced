@@ -268,6 +268,8 @@ export const CodexDriver: ProviderDriver<
           (draft, catalog) => stampIdentity(applyCodexModelCatalog(draft, catalog)),
         ),
       checkProvider,
+      // Hub administrators can change the account catalog independently of provider health.
+      ...(hubSource ? { refreshInterval: "30 seconds" } : {}),
       enrichSnapshot: ({ settings, snapshot, publishSnapshot }) =>
         resolveMaintenance().pipe(
           Effect.flatMap((maintenanceCapabilities) =>

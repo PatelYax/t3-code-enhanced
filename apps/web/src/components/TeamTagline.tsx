@@ -34,7 +34,7 @@ export function TeamTagline() {
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (!document.hidden) setIndex(pickLine);
-    }, 5_000);
+    }, 20_000);
     return () => window.clearInterval(timer);
   }, []);
 
