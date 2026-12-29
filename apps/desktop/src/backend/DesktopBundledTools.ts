@@ -180,6 +180,10 @@ export const prepare = Effect.fn("desktop.bundledTools.prepare")(function* (opti
       ? selection
       : current;
   const azure = profile.provider !== "openai";
+  const hubAccount = yield* encodeDocument({
+    url: `${profile.endpoint}/me`,
+    ...options?.authCommand,
+  }).pipe(Effect.orDie);
   const existingEnvironment =
     isRecord(existing) && Array.isArray(existing.environment)
       ? existing.environment.filter(
@@ -190,7 +194,7 @@ export const prepare = Effect.fn("desktop.bundledTools.prepare")(function* (opti
               "AZURE_OPENAI_API_KEY",
               "OPENAI_API_KEY",
               ...(profile.auth === "microsoft"
-                ? ["ACCESS_TOKEN", "OPENAI_BASE_URL", "T3CODE_CODEX_LAUNCH_ARGS"]
+                ? ["ACCESS_TOKEN", "OPENAI_BASE_URL", "T3CODE_CODEX_LAUNCH_ARGS", "AI_HUB_ACCOUNT"]
                 : []),
             ].includes(entry.name.toUpperCase()),
         )
@@ -210,7 +214,7 @@ export const prepare = Effect.fn("desktop.bundledTools.prepare")(function* (opti
       codex: {
         ...(isRecord(existing) ? existing : {}),
         driver: "codex",
-        displayName: azure ? "Azure OpenAI" : "OpenAI proxy",
+        displayName: azure ? "Azure OpenAI" : "atQor AI Hub",
         enabled: isRecord(existing) ? (existing.enabled ?? true) : true,
         environment:
           profile.auth === "microsoft"
@@ -220,6 +224,12 @@ export const prepare = Effect.fn("desktop.bundledTools.prepare")(function* (opti
                 { name: "ACCESS_TOKEN", value: "", sensitive: true },
                 { name: "OPENAI_BASE_URL", value: profile.endpoint, sensitive: false },
                 { name: "T3CODE_CODEX_LAUNCH_ARGS", value: "", sensitive: false },
+                // The server reads this user's limits and models with the same token.
+                {
+                  name: "AI_HUB_ACCOUNT",
+                  value: hubAccount,
+                  sensitive: true,
+                },
               ]
             : [
                 ...existingEnvironment,

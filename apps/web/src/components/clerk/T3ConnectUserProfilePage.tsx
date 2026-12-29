@@ -300,8 +300,8 @@ export function AI_HUBConnectUserProfilePage() {
               <EmptyHeader>
                 <EmptyTitle>No atQor AI Hub Connect environments</EmptyTitle>
                 <EmptyDescription>
-                  Link an environment from its local Settings to make it available through T3
-                  Connect.
+                  Link an environment from its local Settings to make it available through atQor AI
+                  Hub Connect.
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>

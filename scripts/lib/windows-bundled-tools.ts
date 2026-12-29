@@ -10,7 +10,7 @@ import { parseBundledCodexProfile } from "@t3tools/shared/bundledCodex";
 import { parseBundledMcpManifest } from "@t3tools/shared/bundledMcp";
 
 const execFile = NodeUtil.promisify(NodeChildProcess.execFile);
-const BUNDLED_CODEX_VERSION = "0.164.0";
+const BUNDLED_CODEX_VERSION = "0.180.0";
 const BUNDLED_NODE_VERSION = "24.15.0";
 
 export async function stageBundledSkills(source: string, destination: string) {

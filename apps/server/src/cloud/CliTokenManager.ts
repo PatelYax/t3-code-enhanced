@@ -198,7 +198,7 @@ export class CloudCliCredentialRemovalError extends Schema.TaggedError<CloudCliC
   { cause: Schema.Defect() },
 ) {
   override get message(): string {
-    return "Could not remove the stored T3 Connect CLI credential.";
+    return "Could not remove the stored atQor AI Hub Connect CLI credential.";
   }
 }
 
@@ -216,10 +216,10 @@ export class CloudCliCredentialRefreshError extends Schema.TaggedError<CloudCliC
 
   override get message(): string {
     return this.requiresLogin
-      ? `Could not refresh the T3 Connect CLI credential${
+      ? `Could not refresh the atQor AI Hub Connect CLI credential${
           this.oauthErrorCode === undefined ? "" : ` (OAuth error: ${this.oauthErrorCode})`
         }. Run \`t3 connect login\` to authorize again.`
-      : "Could not refresh the T3 Connect CLI credential.";
+      : "Could not refresh the atQor AI Hub Connect CLI credential.";
   }
 }
 
@@ -230,7 +230,7 @@ export class CloudCliCredentialReadError extends Schema.TaggedError<CloudCliCred
   { cause: Schema.Defect() },
 ) {
   override get message(): string {
-    return "Could not read the stored T3 Connect CLI credential.";
+    return "Could not read the stored atQor AI Hub Connect CLI credential.";
   }
 }
 
@@ -239,7 +239,7 @@ export class CloudCliAuthorizationError extends Schema.TaggedError<CloudCliAutho
   { cause: Schema.Defect() },
 ) {
   override get message(): string {
-    return "Could not authorize the T3 Connect CLI.";
+    return "Could not authorize the atQor AI Hub Connect CLI.";
   }
 }
 
@@ -248,7 +248,7 @@ export class CloudCliAuthorizationTimeoutError extends Schema.TaggedError<CloudC
   { cause: Schema.Defect() },
 ) {
   override get message(): string {
-    return "Timed out waiting for T3 Connect authorization.";
+    return "Timed out waiting for atQor AI Hub Connect authorization.";
   }
 }
 
@@ -257,7 +257,7 @@ export class CloudCliAuthorizationDeniedError extends Schema.TaggedError<CloudCl
   {},
 ) {
   override get message(): string {
-    return "T3 Connect authorization was denied in the browser.";
+    return "atQor AI Hub Connect authorization was denied in the browser.";
   }
 }
 
@@ -522,7 +522,7 @@ export const make = Effect.gen(function* () {
         const url = new URL(request.originalUrl, metadata.redirectUri);
         const code = url.searchParams.get("code");
         if (url.searchParams.get("state") !== state || !code) {
-          return HttpServerResponse.text("Invalid T3 Connect authorization callback.", {
+          return HttpServerResponse.text("Invalid atQor AI Hub Connect authorization callback.", {
             status: 400,
           });
         }

@@ -68,7 +68,7 @@ for the complete native-tool requirements, including Python 3.
 
 ## 4. Build the Windows Installer
 
-Windows installers include native Codex 0.164.0 and Node 24.15.0 runtimes. Users
+Windows installers include native Codex 0.180.0 and Node 24.15.0 runtimes. Users
 do not need Node, npm, WinGet, or a separate Codex installation. Node is installed
 privately with the app and added to the local server's PATH; it does not replace
 or register a system-wide Node installation. npm is not included.
@@ -163,8 +163,9 @@ put persistent customizations in the bundled defaults rather than editing it.
 The desktop sign-in screen is not a security boundary for remote T3 clients;
 the proxy must enforce authorization on every AI request.
 
-The proxy limits each user's total tokens per day, week and month (IST). Once a
-limit is reached, requests fail until it resets or an admin raises it at
+The service limits each user's total tokens per day, week and month (IST). The
+app's Usage > Limits page shows them, and a reply stops when a limit is reached.
+An admin manages limits and the available models at
 `https://YOUR-PROXY-HOST/admin`. Image tools served by MCP with their own Azure
 credentials bypass the proxy and are not counted.
 

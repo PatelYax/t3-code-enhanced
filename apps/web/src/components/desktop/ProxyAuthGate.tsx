@@ -34,9 +34,10 @@ export function ProxyAuthGate({ children }: { readonly children: ReactNode }) {
     }
   });
   const enabled = initial.enabled;
-  const [status, setStatus] = useState<{ enabled: boolean; signedIn: boolean } | null>(
-    enabled ? null : { enabled: false, signedIn: false },
-  );
+  const [status, setStatus] = useState<{
+    enabled: boolean;
+    signedIn: boolean;
+  } | null>(enabled ? null : { enabled: false, signedIn: false });
   const [error, setError] = useState<string | null>(initial.error);
   const [waiting, setWaiting] = useState(false);
 
@@ -77,9 +78,7 @@ export function ProxyAuthGate({ children }: { readonly children: ReactNode }) {
       <main className="flex min-h-screen items-center justify-center bg-background p-6 text-foreground">
         <div className="w-full max-w-sm space-y-4">
           <h1 className="text-2xl font-semibold">Sign in to atQor AI Hub</h1>
-          <p className="text-sm text-muted-foreground">
-            Sign in with your Microsoft work account to use the AI proxy.
-          </p>
+          <p className="text-sm text-muted-foreground">Sign in with your Microsoft work account.</p>
           {error ? (
             <p role="alert" className="text-sm text-destructive">
               {error}

@@ -318,7 +318,7 @@ describe("DesktopBackendConfiguration", () => {
           { name: "CUSTOM_ENV", value: "preserved" },
           { name: "OPENAI_API_KEY", value: "updated-proxy-key", sensitive: true },
         ]);
-        assert.equal(upgraded.providerInstances.codex.displayName, "OpenAI proxy");
+        assert.equal(upgraded.providerInstances.codex.displayName, "atQor AI Hub");
         assert.isFalse(upgraded.providerInstances.codex.enabled);
         assert.deepEqual(upgraded.providerInstances.custom, otherProvider);
         assert.deepEqual(upgraded.appearance, settings.appearance);
@@ -419,6 +419,15 @@ describe("DesktopBackendConfiguration", () => {
           { name: "ACCESS_TOKEN", value: "", sensitive: true },
           { name: "OPENAI_BASE_URL", value: "https://proxy.example.com/v1", sensitive: false },
           { name: "T3CODE_CODEX_LAUNCH_ARGS", value: "", sensitive: false },
+          {
+            name: "AI_HUB_ACCOUNT",
+            value: JSON.stringify({
+              url: "https://proxy.example.com/v1/me",
+              command: "app.exe",
+              args: ["first-pipe"],
+            }),
+            sensitive: true,
+          },
         ]);
         assert.include(
           yield* fileSystem.readFileString(upgradedConfigPath),

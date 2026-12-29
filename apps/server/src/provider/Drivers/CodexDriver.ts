@@ -30,6 +30,8 @@ import {
 import { resolveCodexLaunchArgs } from "../codexLaunchArgs.ts";
 import { makeManagedServerProvider } from "@t3tools/provider-core/server/managedProvider";
 import * as ModelCatalog from "@t3tools/provider-core/server/ModelCatalog";
+import { applyHubAccount, HUB_ACCOUNT_ENV, readHubAccount } from "../hubAccount.ts";
+import * as DateTime from "effect/DateTime";
 import { applyCodexModelCatalog } from "../codexModelCatalog.ts";
 import type { ProviderDriver, ProviderInstance } from "@t3tools/provider-core/server/driver";
 import { withInstanceIdentity } from "@t3tools/provider-core/server/instanceIdentity";
@@ -228,15 +230,27 @@ export const CodexDriver: ProviderDriver<
 
     // Kick the TTL-gated manifest refresh in the background and classify with the in-memory
     // manifest, so a slow or hung fetch never delays the provider check.
+    const hubSource = processEnv[HUB_ACCOUNT_ENV];
+    const checkStatus = Effect.zipWith(
+      checkCodexProviderStatus(effectiveConfig, undefined, processEnv),
+      currentCatalog,
+      (draft, catalog) => applyCodexModelCatalog(draft, catalog),
+      { concurrent: true },
+    );
     const checkProvider = modelCatalog.refreshInBackground.pipe(
       Effect.andThen(
-        Effect.zipWith(
-          checkCodexProviderStatus(effectiveConfig, undefined, processEnv),
-          currentCatalog,
-          (draft, catalog) => stampIdentity(applyCodexModelCatalog(draft, catalog)),
-          { concurrent: true },
-        ),
+        hubSource
+          ? Effect.zipWith(
+              checkStatus,
+              DateTime.now.pipe(
+                Effect.flatMap((now) => readHubAccount(hubSource, DateTime.formatIso(now))),
+              ),
+              (draft, account) => stampIdentity(applyHubAccount(draft, account)),
+              { concurrent: true },
+            )
+          : checkStatus.pipe(Effect.map(stampIdentity)),
       ),
+      Effect.provideService(HttpClient.HttpClient, httpClient),
       Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
       Effect.provideService(FileSystem.FileSystem, fileSystem),
       Effect.provideService(Path.Path, pathService),
