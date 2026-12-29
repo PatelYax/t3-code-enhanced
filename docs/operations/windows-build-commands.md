@@ -127,7 +127,61 @@ an update so existing provider sessions are recreated. These definitions apply
 only inside this app, not to an independently launched Codex CLI. Do not put
 private credentials in a manifest distributed to users.
 
-For an installer that is ready to use Azure OpenAI, create a private JSON file
+### Microsoft sign-in through the AI proxy
+
+For Microsoft sign-in, create a build profile containing the proxy's public API
+base and model deployment, with no API key:
+
+```json
+{
+  "provider": "openai",
+  "endpoint": "https://YOUR-PROXY-HOST/v1",
+  "deployment": "YOUR-DEPLOYMENT-NAME",
+  "auth": "microsoft"
+}
+```
+
+Save it outside the repository, for example as `$HOME\atqor-proxy-profile.json`,
+and set its path in the build terminal:
+
+```powershell
+$env:ATQOR_AZURE_PROFILE_PATH = "$HOME\atqor-proxy-profile.json"
+```
+
+Do not use the direct Azure profile in the next section for Microsoft sign-in.
+The Windows app requires Microsoft sign-in when this profile is used. It opens the system
+browser and receives the result through `ai-hub://proxy-auth/callback`; configure
+that same native callback on the proxy. The Microsoft Entra redirect is the
+proxy's separate HTTPS callback. The proxy must have Microsoft authentication
+enabled: otherwise sign-in fails, and its AI endpoints may be publicly usable.
+
+The desktop stores the proxy session using Windows secure storage, and bundled
+Codex obtains a current access token when needed. Sessions expire according to
+the proxy configuration. Sign out in Settings > General > Microsoft account.
+The installer-managed Codex config is regenerated on startup for this profile;
+put persistent customizations in the bundled defaults rather than editing it.
+The desktop sign-in screen is not a security boundary for remote T3 clients;
+the proxy must enforce authorization on every AI request.
+
+The proxy limits each user's total tokens per day, week and month (IST). Once a
+limit is reached, requests fail until it resets or an admin raises it at
+`https://YOUR-PROXY-HOST/admin`. Image tools served by MCP with their own Azure
+credentials bypass the proxy and are not counted.
+
+The profile is packaged with the installer, so never put a Microsoft client
+secret, Azure key, or proxy token in it. The bundled Codex configuration is for
+the Windows-native environment; WSL and remote environments require separate
+provider configuration.
+
+### Direct Azure OpenAI credentials (alternative)
+
+This alternative does **not** use Microsoft sign-in. Its `apiKey` is an Azure
+OpenAI resource key, not a Microsoft client secret or a proxy sign-in token.
+The key is embedded in the installer and can be recovered by anyone receiving
+it. Do not use this option when distributing an installer to users; use the
+Microsoft sign-in profile above instead.
+
+For an installer that connects directly to Azure OpenAI, create a private JSON file
 outside the repository, such as `$HOME\.atqor-azure.json`, with this structure:
 
 ```json
@@ -160,8 +214,9 @@ an app-owned Codex home, and default model selections. After a rebuild with a
 changed bundled profile, installing the new app and restarting it refreshes the
 installer-managed Codex key, endpoint, and model without deleting chat history.
 This also upgrades profiles provisioned by older installers. Custom providers
-are left unchanged. An unchanged bundled profile preserves local edits; a
-changed profile replaces the app-owned Codex config. To change the installed key
+are left unchanged. For direct Azure profiles, an unchanged bundled profile
+preserves local edits; a changed profile replaces the app-owned Codex config.
+To change the installed key
 locally, edit the provider instance's sensitive `AZURE_OPENAI_API_KEY` (Azure)
 or `OPENAI_API_KEY` (OpenAI proxy) environment variable in Settings > Providers.
 Configuration is local to this Windows environment; WSL

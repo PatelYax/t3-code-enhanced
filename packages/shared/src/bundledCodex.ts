@@ -1,9 +1,12 @@
-export interface BundledCodexProfile {
-  readonly provider?: "azure" | "openai";
+interface BundledCodexBase {
   readonly endpoint: string;
   readonly deployment: string;
-  readonly apiKey: string;
 }
+export type BundledCodexProfile = BundledCodexBase &
+  (
+    | { readonly provider?: "azure" | "openai"; readonly auth?: undefined; readonly apiKey: string }
+    | { readonly provider: "openai"; readonly auth: "microsoft"; readonly apiKey?: never }
+  );
 
 export function parseBundledCodexProfile(value: unknown): BundledCodexProfile {
   if (typeof value !== "object" || value === null) {
@@ -13,11 +16,21 @@ export function parseBundledCodexProfile(value: unknown): BundledCodexProfile {
   if (
     typeof profile.endpoint !== "string" ||
     typeof profile.deployment !== "string" ||
-    !profile.deployment.trim() ||
-    typeof profile.apiKey !== "string" ||
-    !profile.apiKey.trim()
+    !profile.deployment.trim()
   ) {
-    throw new Error("Bundled Codex requires endpoint, deployment, and apiKey.");
+    throw new Error("Bundled Codex requires endpoint and deployment.");
+  }
+  if (profile.auth !== undefined && profile.auth !== "microsoft") {
+    throw new Error("Unknown bundled Codex authentication method.");
+  }
+  if (profile.auth === "microsoft" && profile.apiKey !== undefined) {
+    throw new Error("Microsoft sign-in profiles must not include an API key.");
+  }
+  if (
+    profile.auth !== "microsoft" &&
+    (typeof profile.apiKey !== "string" || !profile.apiKey.trim())
+  ) {
+    throw new Error("Bundled Codex requires an API key.");
   }
   if (
     profile.provider !== undefined &&
@@ -35,9 +48,12 @@ export function parseBundledCodexProfile(value: unknown): BundledCodexProfile {
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname);
   const azurePath = /^\/openai\/v1\/?$/.test(endpoint.pathname);
   const azureHost = /\.(openai|cognitiveservices)\.azure\.(com|us|cn)$/.test(endpoint.hostname);
-  const provider =
+  const provider: "azure" | "openai" =
     profile.provider ??
     (azurePath || (azureHost && endpoint.pathname === "/") ? "azure" : "openai");
+  if (profile.auth === "microsoft" && provider !== "openai") {
+    throw new Error("Microsoft sign-in requires an OpenAI proxy endpoint.");
+  }
   if (
     (endpoint.protocol !== "https:" &&
       !(provider === "openai" && loopback && endpoint.protocol === "http:")) ||
@@ -53,18 +69,24 @@ export function parseBundledCodexProfile(value: unknown): BundledCodexProfile {
     );
   }
   if (endpoint.pathname === "/") endpoint.pathname = provider === "azure" ? "/openai/v1" : "/v1";
-  return {
+  const base = {
     provider,
     endpoint: endpoint.href.replace(/\/$/, ""),
     deployment: profile.deployment.trim(),
-    apiKey: profile.apiKey.trim(),
   };
+  if (profile.auth === "microsoft") return { ...base, provider: "openai", auth: "microsoft" };
+  if (typeof profile.apiKey !== "string") throw new Error("Bundled Codex requires an API key.");
+  return { ...base, apiKey: profile.apiKey.trim() };
 }
 
 export function renderBundledCodexConfig(
   profile: BundledCodexProfile,
   bundledDefaults = "",
+  authCommand?: { readonly command: string; readonly args: readonly string[] },
 ): string {
+  if (profile.auth === "microsoft" && !authCommand) {
+    throw new Error("Microsoft sign-in requires a token command.");
+  }
   const azure = profile.provider !== "openai";
   const provider = azure ? "azure" : "openai_proxy";
   return [
@@ -78,9 +100,11 @@ export function renderBundledCodexConfig(
     'wire_api = "responses"',
     "requires_openai_auth = false",
     "supports_websockets = false",
-    azure
-      ? 'env_http_headers = { "api-key" = "AZURE_OPENAI_API_KEY" }'
-      : 'env_key = "OPENAI_API_KEY"',
+    profile.auth === "microsoft" && authCommand
+      ? `auth = { command = ${JSON.stringify(authCommand.command)}, args = ${JSON.stringify(authCommand.args)}, timeout_ms = 80000, refresh_interval_ms = 0 }`
+      : azure
+        ? 'env_http_headers = { "api-key" = "AZURE_OPENAI_API_KEY" }'
+        : 'env_key = "OPENAI_API_KEY"',
     "",
     bundledDefaults.replaceAll("\r\n", "\n").trimEnd(),
     "",

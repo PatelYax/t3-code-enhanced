@@ -69,6 +69,7 @@ import {
 import * as PreviewIpc from "./methods/preview.ts";
 import * as AppActivationIpc from "./methods/appActivation.ts";
 import * as WebLinksIpc from "./methods/webLinks.ts";
+import * as ProxyAuthIpc from "./methods/proxyAuth.ts";
 import {
   completeLegacyLocalStorage,
   takeLegacyLocalStorage,
@@ -92,6 +93,10 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handleSync(takeLegacyLocalStorage);
   yield* ipc.handle(completeLegacyLocalStorage);
   yield* ipc.handleSync(getAppBranding);
+  yield* ipc.handleSync(ProxyAuthIpc.enabled);
+  yield* ipc.handle(ProxyAuthIpc.status);
+  yield* ipc.handle(ProxyAuthIpc.start);
+  yield* ipc.handle(ProxyAuthIpc.logout);
   yield* installRelayTelemetryEnabled();
   yield* ipc.handleSync(getSystemLocale);
   yield* ipc.handleSync(getWindowFullscreenState);

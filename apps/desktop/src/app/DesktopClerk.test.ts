@@ -44,6 +44,7 @@ import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopClerk from "./DesktopClerk.ts";
 import * as DesktopWebLinks from "./DesktopWebLinks.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
+import * as DesktopProxyAuth from "./DesktopProxyAuth.ts";
 import * as DesktopPreReadyFileSystem from "./DesktopPreReadyFileSystem.ts";
 
 const ignoreWebLinks = DesktopWebLinks.DesktopWebLinks.of({
@@ -425,6 +426,46 @@ it.effect.each(["startup", "open-url", "early-second-instance"] as const)(
         Effect.provideService(DesktopWebLinks.DesktopWebLinks, ignoreWebLinks),
       );
     }).pipe(Effect.scoped),
+);
+
+it.effect("routes a queued Windows proxy callback to the active sign-in", () =>
+  Effect.gen(function* () {
+    storageMock.mockReturnValue(storageAdapter);
+    createClerkBridgeMock.mockReturnValue({ cleanup: vi.fn(), isPrimaryInstance: true });
+    const listeners = new Map<string, (...args: unknown[]) => void>();
+    const received = Promise.withResolvers<string>();
+    const revealed = Promise.withResolvers<void>();
+    const callback = "ai-hub://proxy-auth/callback#state=fixture&code=fixture";
+    const electronApp = {
+      whenReady: Effect.void,
+      on: (name: string, listener: (...args: unknown[]) => void) =>
+        Effect.sync(() => listeners.set(name, listener)),
+    } as unknown as ElectronApp.ElectronApp["Service"];
+    yield* Effect.gen(function* () {
+      const clerk = yield* DesktopClerk.DesktopClerk;
+      listeners.get("second-instance")!({}, ["app.exe", callback]);
+      yield* clerk.configure;
+      assert.equal(yield* Effect.promise(() => received.promise), callback);
+      yield* Effect.promise(() => revealed.promise);
+    }).pipe(
+      Effect.provide(layerDesktopClerk(false, [], "win32", undefined, undefined, listeners)),
+      Effect.provideService(HostProcess.Arguments, ["app.exe"]),
+      Effect.provideService(ElectronApp.ElectronApp, electronApp),
+      Effect.provideService(ElectronWindow.ElectronWindow, {
+        currentMainOrFirst: Effect.succeedSome({}),
+        reveal: () => Effect.sync(() => revealed.resolve()),
+      } as unknown as ElectronWindow.ElectronWindow["Service"]),
+      Effect.provideService(DesktopWebLinks.DesktopWebLinks, ignoreWebLinks),
+      Effect.provideService(DesktopProxyAuth.DesktopProxyAuth, {
+        enabled: true,
+        status: Effect.succeed(false),
+        start: Effect.void,
+        logout: Effect.void,
+        callback: (url) => Effect.sync(() => received.resolve(url)),
+        command: null,
+      }),
+    );
+  }).pipe(Effect.scoped),
 );
 
 it.effect("hands web and app links to the renderer and leaves other links alone", () =>

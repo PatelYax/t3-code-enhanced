@@ -1024,6 +1024,11 @@ export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
 export interface DesktopBridge {
   getAppBranding: () => DesktopAppBranding | null;
+  getProxyAuthEnabled: () => boolean;
+  getProxyAuthStatus: () => Promise<{ readonly enabled: boolean; readonly signedIn: boolean }>;
+  startProxyAuth: () => Promise<void>;
+  logoutProxyAuth: () => Promise<void>;
+  onProxyAuthChanged: (listener: (error: string | null) => void) => () => void;
   getRelayTelemetryEnabled: () => boolean;
   getPathForFile: (file: File) => string;
   getClientPlatform: () => string;

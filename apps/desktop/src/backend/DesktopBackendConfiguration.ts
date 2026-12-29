@@ -1,3 +1,4 @@
+// @effect-diagnostics nodeBuiltinImport:off - The bootstrap token uses Node crypto.
 import * as NodeCrypto from "node:crypto";
 import * as NodeOS from "node:os";
 
@@ -20,6 +21,7 @@ import * as DesktopBackendManager from "./DesktopBackendManager.ts";
 import * as DesktopBundledTools from "./DesktopBundledTools.ts";
 import * as DesktopCliShim from "../app/DesktopCliShim.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
+import * as DesktopProxyAuth from "../app/DesktopProxyAuth.ts";
 import * as DesktopServerExposure from "./DesktopServerExposure.ts";
 import * as DesktopShellEnvironment from "../shell/DesktopShellEnvironment.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
@@ -726,8 +728,13 @@ export const make = Effect.gen(function* () {
   const wslEnvironment = yield* DesktopWslEnvironment.DesktopWslEnvironment;
   const wslServerTree = yield* DesktopWslServerTree.DesktopWslServerTree;
   const settings = yield* DesktopAppSettings.DesktopAppSettings;
+  const proxyAuth = yield* Effect.serviceOption(DesktopProxyAuth.DesktopProxyAuth);
   const bundledEnvironment = yield* Effect.cached(
-    DesktopBundledTools.prepare().pipe(
+    DesktopBundledTools.prepare(
+      Option.isSome(proxyAuth) && proxyAuth.value.command
+        ? { authCommand: proxyAuth.value.command }
+        : {},
+    ).pipe(
       Effect.provideService(FileSystem.FileSystem, fileSystem),
       Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),
     ),

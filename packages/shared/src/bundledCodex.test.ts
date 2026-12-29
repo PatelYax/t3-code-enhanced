@@ -109,8 +109,26 @@ describe("bundled Codex Azure profile", () => {
       provider: "openai",
       endpoint: "https://proxy.example.com/api/openai/",
     });
+
     assert.equal(parsed.endpoint, "https://proxy.example.com/api/openai");
     assert.equal(parsed.provider, "openai");
+  });
+
+  it("uses a renewable command instead of bundling a proxy credential for Microsoft sign-in", () => {
+    const parsed = parseBundledCodexProfile({
+      provider: "openai",
+      endpoint: "https://proxy.example.com/v1",
+      deployment: "company-codex",
+      auth: "microsoft",
+    });
+    const config = renderBundledCodexConfig(parsed, "", {
+      command: "C:\\Program Files\\AI Hub\\ai-hub.exe",
+      args: ["helper", "pipe"],
+    });
+    assert.notProperty(parsed, "apiKey");
+    assert.include(config, 'auth = { command = "C:\\\\Program Files\\\\AI Hub\\\\ai-hub.exe"');
+    assert.include(config, 'args = ["helper","pipe"]');
+    assert.notInclude(config, "env_key");
   });
 
   it("normalizes an explicit OpenAI resource root to v1", () => {

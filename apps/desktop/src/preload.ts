@@ -73,6 +73,20 @@ function unwrapEnsureSshEnvironmentResult(result: unknown) {
 }
 
 contextBridge.exposeInMainWorld("desktopBridge", {
+  getProxyAuthEnabled: () => {
+    const enabled = ipcRenderer.sendSync(IpcChannels.PROXY_AUTH_ENABLED_CHANNEL);
+    if (typeof enabled !== "boolean") throw new Error("Could not check Microsoft sign-in.");
+    return enabled;
+  },
+  getProxyAuthStatus: () => ipcRenderer.invoke(IpcChannels.PROXY_AUTH_STATUS_CHANNEL),
+  startProxyAuth: () => ipcRenderer.invoke(IpcChannels.PROXY_AUTH_START_CHANNEL),
+  logoutProxyAuth: () => ipcRenderer.invoke(IpcChannels.PROXY_AUTH_LOGOUT_CHANNEL),
+  onProxyAuthChanged: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, error: unknown) =>
+      listener(typeof error === "string" ? error : null);
+    ipcRenderer.on(IpcChannels.PROXY_AUTH_CHANGED_CHANNEL, handler);
+    return () => ipcRenderer.removeListener(IpcChannels.PROXY_AUTH_CHANGED_CHANNEL, handler);
+  },
   getAppBranding: () => {
     const result = ipcRenderer.sendSync(IpcChannels.GET_APP_BRANDING_CHANNEL);
     if (typeof result !== "object" || result === null) {

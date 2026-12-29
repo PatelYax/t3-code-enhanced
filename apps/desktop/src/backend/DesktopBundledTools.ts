@@ -30,7 +30,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export const prepare = Effect.fn("desktop.bundledTools.prepare")(function* () {
+export const prepare = Effect.fn("desktop.bundledTools.prepare")(function* (options?: {
+  readonly authCommand?: { readonly command: string; readonly args: readonly string[] };
+}) {
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
   const fileSystem = yield* FileSystem.FileSystem;
   const patch: Record<string, string> = {};
@@ -153,16 +155,21 @@ export const prepare = Effect.fn("desktop.bundledTools.prepare")(function* () {
     ? (yield* fileSystem.readFileString(revisionPath)).trim()
     : undefined;
   const profileChanged = revision !== previousRevision;
-  if (existing !== undefined && !profileChanged && existingConfig.binaryPath === binaryPath)
+  if (
+    profile.auth !== "microsoft" &&
+    existing !== undefined &&
+    !profileChanged &&
+    existingConfig.binaryPath === binaryPath
+  )
     return patch;
 
   yield* fileSystem.makeDirectory(homePath, { recursive: true });
   const configPath = path.join(homePath, "config.toml");
-  if (profileChanged || !(yield* fileSystem.exists(configPath))) {
+  if (profile.auth === "microsoft" || profileChanged || !(yield* fileSystem.exists(configPath))) {
     const temporaryConfig = `${configPath}.atqor-bootstrap.tmp`;
     yield* fileSystem.writeFileString(
       temporaryConfig,
-      renderBundledCodexConfig(profile, bundledDefaults),
+      renderBundledCodexConfig(profile, bundledDefaults, options?.authCommand),
       { mode: 0o600 },
     );
     yield* fileSystem.rename(temporaryConfig, configPath);
@@ -178,8 +185,14 @@ export const prepare = Effect.fn("desktop.bundledTools.prepare")(function* () {
       ? existing.environment.filter(
           (entry: unknown) =>
             isRecord(entry) &&
-            entry.name !== "AZURE_OPENAI_API_KEY" &&
-            entry.name !== "OPENAI_API_KEY",
+            typeof entry.name === "string" &&
+            ![
+              "AZURE_OPENAI_API_KEY",
+              "OPENAI_API_KEY",
+              ...(profile.auth === "microsoft"
+                ? ["ACCESS_TOKEN", "OPENAI_BASE_URL", "T3CODE_CODEX_LAUNCH_ARGS"]
+                : []),
+            ].includes(entry.name.toUpperCase()),
         )
       : [];
   const customModels = Array.isArray(existingConfig.customModels)
@@ -199,19 +212,29 @@ export const prepare = Effect.fn("desktop.bundledTools.prepare")(function* () {
         driver: "codex",
         displayName: azure ? "Azure OpenAI" : "OpenAI proxy",
         enabled: isRecord(existing) ? (existing.enabled ?? true) : true,
-        environment: [
-          ...existingEnvironment,
-          {
-            name: azure ? "AZURE_OPENAI_API_KEY" : "OPENAI_API_KEY",
-            value: profile.apiKey,
-            sensitive: true,
-          },
-        ],
+        environment:
+          profile.auth === "microsoft"
+            ? [
+                ...existingEnvironment,
+                { name: "OPENAI_API_KEY", value: "", sensitive: true },
+                { name: "ACCESS_TOKEN", value: "", sensitive: true },
+                { name: "OPENAI_BASE_URL", value: profile.endpoint, sensitive: false },
+                { name: "T3CODE_CODEX_LAUNCH_ARGS", value: "", sensitive: false },
+              ]
+            : [
+                ...existingEnvironment,
+                {
+                  name: azure ? "AZURE_OPENAI_API_KEY" : "OPENAI_API_KEY",
+                  value: profile.apiKey,
+                  sensitive: true,
+                },
+              ],
         config: {
           ...existingConfig,
           setupMode: "existing",
           binaryPath,
           homePath,
+          ...(profile.auth === "microsoft" ? { launchArgs: "" } : {}),
           customModels: [profile.deployment, ...customModels],
         },
       },

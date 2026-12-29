@@ -2963,6 +2963,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       target: [target],
       executableName: resolveDesktopProductName(version),
       icon: "icon.ico",
+      protocols: [{ name: "atQor AI Hub", schemes: ["ai-hub"] }],
       // Smart App Control validates unpacked native libraries independently; sign them too.
       signExts: [".node", ".dll"],
       // Resource editing sets product icons even when code signing is disabled.

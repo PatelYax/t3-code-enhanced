@@ -565,6 +565,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         undefined,
       );
       assert.nestedPropertyVal(windows, "win.executableName", "atQor AI Hub");
+      assert.nestedPropertyVal(windows, "win.protocols[0].schemes[0]", "ai-hub");
       assert.nestedPropertyVal(windows, "nsis.oneClick", false);
       assert.nestedPropertyVal(windows, "nsis.allowToChangeInstallationDirectory", true);
       assert.deepStrictEqual(release.publish, [

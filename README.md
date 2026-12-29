@@ -43,6 +43,23 @@ To try it once without installing, run `npx t3@latest` instead.
 
 Install the latest version of the desktop app from [GitHub Releases](https://github.com/pingdotgg/t3code/releases), or from your favorite package registry:
 
+#### Microsoft sign-in through the AI proxy
+
+In Microsoft Entra ID, open **App registrations**, select the proxy's app,
+and add this redirect URI under **Authentication > Web**:
+
+```text
+https://azureopenai-proxy-fbanbudbe8hagwgu.southindia-01.azurewebsites.net/auth/microsoft/callback
+```
+
+Set the proxy's `MICROSOFT_REDIRECT_URI` to the same URL. This is the proxy's
+HTTPS callback, not the desktop callback `ai-hub://proxy-auth/callback`. For
+another proxy host, use its HTTPS origin with the same path. The proxy's admin
+panel (token limits and request logs) needs a second redirect URI ending in
+`/admin/auth/callback`; see the proxy's README. See the [Windows
+build guide](./docs/operations/windows-build-commands.md#microsoft-sign-in-through-the-ai-proxy)
+for the installer profile. Test sign-in end to end before deployment.
+
 #### Windows (`winget`)
 
 ```bash

@@ -23,6 +23,8 @@ import * as DesktopUserData from "./DesktopUserData.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import { openClerkTokenStorage } from "./ClerkTokenStore.ts";
 import * as DesktopWebLinks from "./DesktopWebLinks.ts";
+import * as DesktopProxyAuth from "./DesktopProxyAuth.ts";
+import * as IpcChannels from "../ipc/channels.ts";
 
 declare const __AI_HUB_BUILD_CLERK_PUBLISHABLE_KEY__: string | undefined;
 
@@ -162,6 +164,7 @@ export const make = Effect.gen(function* () {
       const electronApp = yield* ElectronApp.ElectronApp;
       const electronWindow = yield* ElectronWindow.ElectronWindow;
       const webLinks = yield* DesktopWebLinks.DesktopWebLinks;
+      const proxyAuth = yield* Effect.serviceOption(DesktopProxyAuth.DesktopProxyAuth);
       const context = yield* Effect.context<ElectronWindow.ElectronWindow>();
       const runPromise = Effect.runPromiseWith(context);
 
@@ -191,6 +194,35 @@ export const make = Effect.gen(function* () {
         );
         return true;
       };
+      const receiveProxyAuth = (value: string | undefined) => {
+        if (!value || Option.isNone(proxyAuth) || !proxyAuth.value.enabled) return false;
+        let url: URL;
+        try {
+          url = new URL(value);
+        } catch {
+          return false;
+        }
+        if (
+          url.protocol !== "ai-hub:" ||
+          url.hostname !== "proxy-auth" ||
+          url.pathname !== "/callback"
+        )
+          return false;
+        void runPromise(
+          proxyAuth.value.callback(value).pipe(
+            Effect.catch((error) =>
+              electronWindow.sendAll(IpcChannels.PROXY_AUTH_CHANGED_CHANNEL, error.message),
+            ),
+            Effect.andThen(
+              Effect.gen(function* () {
+                const mainWindow = yield* electronWindow.currentMainOrFirst;
+                if (Option.isSome(mainWindow)) yield* electronWindow.reveal(mainWindow.value);
+              }),
+            ),
+          ),
+        );
+        return true;
+      };
       const resumeProviderAuth = (value: string | undefined) => {
         const destination = providerAuthReturnUrl(value);
         const expectedOrigin = `${ElectronProtocol.getDesktopScheme(environment.isDevelopment)}://app`;
@@ -216,13 +248,16 @@ export const make = Effect.gen(function* () {
         return true;
       };
       const args = yield* HostProcess.Arguments;
-      args.some((value) => startProviderAuthHandoff(value) || openAppLink(value));
+      args.some(
+        (value) => receiveProxyAuth(value) || startProviderAuthHandoff(value) || openAppLink(value),
+      );
       const openWebLink = (url: string) => {
         if (!DesktopWebLinks.isWebLink(url)) return false;
         void runPromise(webLinks.receive(url));
         return true;
       };
       handleOpenUrl = (url) =>
+        receiveProxyAuth(url) ||
         startProviderAuthHandoff(url) ||
         resumeProviderAuth(url) ||
         openWebLink(url) ||
@@ -237,7 +272,10 @@ export const make = Effect.gen(function* () {
         if (
           argv?.some(
             (value) =>
-              startProviderAuthHandoff(value) || resumeProviderAuth(value) || openAppLink(value),
+              receiveProxyAuth(value) ||
+              startProviderAuthHandoff(value) ||
+              resumeProviderAuth(value) ||
+              openAppLink(value),
           )
         )
           return;

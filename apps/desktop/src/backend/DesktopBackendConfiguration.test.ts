@@ -399,6 +399,39 @@ describe("DesktopBackendConfiguration", () => {
           "existing chat history fixture",
         );
         yield* fileSystem.writeFileString(
+          path.join(tools, "azure.json"),
+          JSON.stringify({
+            provider: "openai",
+            endpoint: "https://proxy.example.com/v1",
+            deployment: "proxy-model",
+            auth: "microsoft",
+          }),
+        );
+        yield* DesktopBundledTools.prepare({
+          authCommand: { command: "app.exe", args: ["first-pipe"] },
+        });
+        const signedInSettings = JSON.parse(
+          yield* fileSystem.readFileString(environment.serverSettingsPath),
+        );
+        assert.deepEqual(signedInSettings.providerInstances.codex.environment, [
+          { name: "CUSTOM_ENV", value: "preserved" },
+          { name: "OPENAI_API_KEY", value: "", sensitive: true },
+          { name: "ACCESS_TOKEN", value: "", sensitive: true },
+          { name: "OPENAI_BASE_URL", value: "https://proxy.example.com/v1", sensitive: false },
+          { name: "T3CODE_CODEX_LAUNCH_ARGS", value: "", sensitive: false },
+        ]);
+        assert.include(
+          yield* fileSystem.readFileString(upgradedConfigPath),
+          'args = ["first-pipe"]',
+        );
+        yield* DesktopBundledTools.prepare({
+          authCommand: { command: "app.exe", args: ["second-pipe"] },
+        });
+        const nextConfig = yield* fileSystem.readFileString(upgradedConfigPath);
+        assert.include(nextConfig, 'args = ["second-pipe"]');
+        assert.notInclude(nextConfig, "env_key");
+        assert.notInclude(nextConfig, "rotated-proxy-key");
+        yield* fileSystem.writeFileString(
           environment.serverSettingsPath,
           '{"providerInstances":{"codex":{"enabled":false}}}',
         );
