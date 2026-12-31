@@ -1,0 +1,4 @@
+interface:
+  display_name: "atQor HR Invite email"
+  short_description: "Create branded employee invitations with event artwork"
+  default_prompt: "Use $atqor-invite to turn my event notes into an illustrated employee email draft."

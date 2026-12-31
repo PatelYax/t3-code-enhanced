@@ -1,6 +1,7 @@
 interface:
   display_name: "atQor HR Policy"
-  short_description: "Answer atQor employee policy and workplace procedure questions using the atQor Custom MCP"
+  short_description: "Answer employee questions from atQor policy documents"
+  default_prompt: "Use $atqor-hr-policy to explain whether I can take leave during my notice period and cite the relevant policies."
 
 policy:
   allow_implicit_invocation: true

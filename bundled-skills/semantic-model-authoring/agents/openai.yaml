@@ -1,4 +1,4 @@
 interface:
-  display_name: "atQor Power BI Semantic Model"
+  display_name: "atQor Data Power BI Semantic Model"
   short_description: "Build and review Power BI models, DAX, and TMDL"
   default_prompt: "Use $semantic-model-authoring to add a DAX measure to my Power BI semantic model and verify its results."
