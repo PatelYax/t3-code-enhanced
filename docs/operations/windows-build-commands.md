@@ -73,6 +73,13 @@ do not need Node, npm, WinGet, or a separate Codex installation. Node is install
 privately with the app and added to the local server's PATH; it does not replace
 or register a system-wide Node installation. npm is not included.
 
+The installer also includes Power BI Report Authoring CLI and its locked
+dependencies. The packaged app makes `powerbi-report-author` available to its
+local agents through the private Node runtime. Run
+`powerbi-report-author --version` in an agent session to verify it after
+installation. To update the bundled version, update the manifest and npm lock
+in `scripts/lib/powerbi-report-author/` and rebuild the installer.
+
 The installed app and standalone server default to
 `%USERPROFILE%\.atqor_ai_hub`; production state lives in its `userdata` folder.
 Electron browser and sign-in state uses `%APPDATA%\atqor-ai-hub` (or

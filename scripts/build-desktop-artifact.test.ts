@@ -1315,6 +1315,8 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
           "node/node.exe",
           "codex/bin/codex.exe",
           "codex/codex-path/rg.exe",
+          "powerbi-report-author/powerbi-report-author.cmd",
+          "powerbi-report-author/node_modules/@microsoft/powerbi-report-authoring-cli/dist/cli.js",
         ]) {
           const destination = path.join(tools, relative);
           yield* fs.makeDirectory(path.dirname(destination), { recursive: true });
@@ -1322,6 +1324,10 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         }
         for (let index = 0; index < 45; index += 1) {
           yield* fs.writeFileString(path.join(tools, `resource-${index}.json`), "{}");
+        }
+        const reportAuthorModules = path.join(tools, "powerbi-report-author", "node_modules");
+        for (let index = 0; index < 65; index += 1) {
+          yield* fs.writeFileString(path.join(reportAuthorModules, `module-${index}.js`), "");
         }
         const skills = path.join(tools, "skills", "company", "references");
         yield* fs.makeDirectory(skills, { recursive: true });
@@ -1354,6 +1360,10 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         }).pipe(Effect.flip);
         assert.instanceOf(error, WindowsPackagedPayloadValidationError);
         assert.equal(error.reason, "bundled-tools-missing");
+        assert.include(
+          error.missingFiles ?? [],
+          "tools/powerbi-report-author/powerbi-report-author.cmd",
+        );
       }),
     ),
   );

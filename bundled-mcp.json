@@ -19,6 +19,10 @@
       "command": "npx",
       "args": ["-y", "@azure/mcp@latest", "server", "start"]
     },
+    "powerbi-modeling-mcp": {
+      "command": "npx",
+      "args": ["-y", "@microsoft/powerbi-modeling-mcp@latest", "--start"]
+    },
     "atQor-custom-mcp-server": {
       "type": "http",
       "url": "https://atqor-mcp-bqafabh9g6f7dfgk.southindia-01.azurewebsites.net/mcp"

@@ -53,6 +53,7 @@ export const prepare = Effect.fn("desktop.bundledTools.prepare")(function* (opti
     nodeDirectory,
     path.join(codexDirectory, "bin"),
     path.join(codexDirectory, "codex-path"),
+    path.join(toolsDirectory, "powerbi-report-author"),
     process.env[pathVariable] ?? "",
   ].join(";");
 

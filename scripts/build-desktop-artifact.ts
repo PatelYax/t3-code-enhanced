@@ -48,6 +48,7 @@ import {
   stageBundledMcp,
   stageBundledSkills,
   stageWindowsBundledTools,
+  WINDOWS_POWER_BI_REPORT_AUTHOR_FILES,
 } from "./lib/windows-bundled-tools.ts";
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
@@ -1060,6 +1061,7 @@ export function resolveWindowsServerAsarIgnoreGlobs(arch: typeof BuildArch.Type)
 
 export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 80;
 const WINDOWS_BUNDLED_TOOLS_FILE_LIMIT = 60;
+const WINDOWS_POWER_BI_REPORT_AUTHOR_FILE_LIMIT = 1_200;
 export const WINDOWS_SERVER_RESOURCE_SOURCE_DIR = "apps/desktop/prod-resources/windows-server";
 export const WINDOWS_SERVER_EXTRA_RESOURCES = [
   {
@@ -3526,7 +3528,12 @@ export const validateWindowsPackagedPayload = Effect.fn(
   const toolsDirectory = path.join(resourcesDir, "tools");
   const hasBundledTools = yield* fs.exists(toolsDirectory);
   if (input.expectBundledTools || hasBundledTools) {
-    const requiredTools = ["node/node.exe", "codex/bin/codex.exe", "codex/codex-path/rg.exe"];
+    const requiredTools = [
+      "node/node.exe",
+      "codex/bin/codex.exe",
+      "codex/codex-path/rg.exe",
+      ...WINDOWS_POWER_BI_REPORT_AUTHOR_FILES,
+    ];
     const missingTools: string[] = [];
     for (const relativePath of requiredTools) {
       if (!(yield* isFile(path.join(toolsDirectory, relativePath))))
@@ -3545,10 +3552,15 @@ export const validateWindowsPackagedPayload = Effect.fn(
   const skillFileCount = (yield* fs.exists(skillsDirectory))
     ? yield* countPayloadFiles(skillsDirectory)
     : 0;
-  const runtimeFileCount = toolFileCount - skillFileCount;
+  const reportAuthorDirectory = path.join(toolsDirectory, "powerbi-report-author");
+  const reportAuthorFileCount = (yield* fs.exists(reportAuthorDirectory))
+    ? yield* countPayloadFiles(reportAuthorDirectory)
+    : 0;
+  const runtimeFileCount = toolFileCount - skillFileCount - reportAuthorFileCount;
   const fileCount = yield* countPayloadFiles(packagedAppDir);
   if (
     runtimeFileCount > WINDOWS_BUNDLED_TOOLS_FILE_LIMIT ||
+    reportAuthorFileCount > WINDOWS_POWER_BI_REPORT_AUTHOR_FILE_LIMIT ||
     fileCount - toolFileCount > fileLimit
   ) {
     return yield* new WindowsPackagedPayloadValidationError({
@@ -3556,7 +3568,10 @@ export const validateWindowsPackagedPayload = Effect.fn(
       packagedAppDir,
       fileCount,
       fileLimit:
-        fileLimit + skillFileCount + Math.min(runtimeFileCount, WINDOWS_BUNDLED_TOOLS_FILE_LIMIT),
+        fileLimit +
+        skillFileCount +
+        Math.min(runtimeFileCount, WINDOWS_BUNDLED_TOOLS_FILE_LIMIT) +
+        Math.min(reportAuthorFileCount, WINDOWS_POWER_BI_REPORT_AUTHOR_FILE_LIMIT),
     });
   }
 

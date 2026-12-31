@@ -266,6 +266,7 @@ describe("DesktopBackendConfiguration", () => {
           ([key]) => key.toUpperCase() === "PATH",
         )?.[1];
         assert.isTrue(pathValue?.startsWith(path.join(tools, "node")));
+        assert.include(pathValue?.split(";") ?? [], path.join(tools, "powerbi-report-author"));
         assert.equal(start.env.ATQOR_BUNDLED_MCP_PATH, path.join(tools, "bundled-mcp.json"));
         const settings = JSON.parse(
           yield* fileSystem.readFileString(environment.serverSettingsPath),

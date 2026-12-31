@@ -12,6 +12,14 @@ import { parseBundledMcpManifest } from "@t3tools/shared/bundledMcp";
 const execFile = NodeUtil.promisify(NodeChildProcess.execFile);
 const BUNDLED_CODEX_VERSION = "0.180.0";
 const BUNDLED_NODE_VERSION = "24.15.0";
+const POWER_BI_REPORT_AUTHOR_DIRECTORY = "powerbi-report-author";
+const POWER_BI_REPORT_AUTHOR_LAUNCHER = "powerbi-report-author.cmd";
+const POWER_BI_REPORT_AUTHOR_ENTRY =
+  "node_modules/@microsoft/powerbi-report-authoring-cli/dist/cli.js";
+export const WINDOWS_POWER_BI_REPORT_AUTHOR_FILES = [
+  `${POWER_BI_REPORT_AUTHOR_DIRECTORY}/${POWER_BI_REPORT_AUTHOR_LAUNCHER}`,
+  `${POWER_BI_REPORT_AUTHOR_DIRECTORY}/${POWER_BI_REPORT_AUTHOR_ENTRY}`,
+] as const;
 
 export async function stageBundledSkills(source: string, destination: string) {
   try {
@@ -148,7 +156,15 @@ export async function stageWindowsBundledTools(input: {
     input.onProgress?.("Extracting pinned Node runtime...");
     await execFile(
       archiveTool,
-      ["-xf", nodeArchivePath, "-C", temporary, `${nodeRoot}/node.exe`, `${nodeRoot}/LICENSE`],
+      [
+        "-xf",
+        nodeArchivePath,
+        "-C",
+        temporary,
+        `${nodeRoot}/node.exe`,
+        `${nodeRoot}/LICENSE`,
+        `${nodeRoot}/node_modules/npm`,
+      ],
       { windowsHide: true },
     );
     await NodeFSP.mkdir(NodePath.join(input.destination, "node"), { recursive: true });
@@ -160,6 +176,46 @@ export async function stageWindowsBundledTools(input: {
       NodePath.join(temporary, nodeRoot, "LICENSE"),
       NodePath.join(input.destination, "node", "LICENSE"),
     );
+
+    input.onProgress?.("Staging pinned Power BI Report Authoring CLI...");
+    const reportAuthorDirectory = NodePath.join(temporary, POWER_BI_REPORT_AUTHOR_DIRECTORY);
+    await NodeFSP.mkdir(reportAuthorDirectory);
+    for (const file of ["package.json", "package-lock.json"]) {
+      await NodeFSP.copyFile(
+        NodePath.join(import.meta.dirname, POWER_BI_REPORT_AUTHOR_DIRECTORY, file),
+        NodePath.join(reportAuthorDirectory, file),
+      );
+    }
+    await execFile(
+      process.execPath,
+      [
+        NodePath.join(temporary, nodeRoot, "node_modules", "npm", "bin", "npm-cli.js"),
+        "ci",
+        "--omit=dev",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund",
+        "--no-bin-links",
+      ],
+      { cwd: reportAuthorDirectory, windowsHide: true },
+    );
+    await NodeFSP.access(NodePath.join(reportAuthorDirectory, POWER_BI_REPORT_AUTHOR_ENTRY));
+    const installedReportAuthorDirectory = NodePath.join(
+      input.destination,
+      POWER_BI_REPORT_AUTHOR_DIRECTORY,
+    );
+    await NodeFSP.mkdir(installedReportAuthorDirectory, { recursive: true });
+    await NodeFSP.rename(
+      NodePath.join(reportAuthorDirectory, "node_modules"),
+      NodePath.join(installedReportAuthorDirectory, "node_modules"),
+    );
+    await NodeFSP.writeFile(
+      NodePath.join(installedReportAuthorDirectory, POWER_BI_REPORT_AUTHOR_LAUNCHER),
+      '@echo off\r\n"%~dp0..\\node\\node.exe" "%~dp0' +
+        POWER_BI_REPORT_AUTHOR_ENTRY.replaceAll("/", "\\") +
+        '" %*\r\n',
+    );
+
     input.onProgress?.("Downloading Codex license...");
     const codexLicense = await download(
       `https://raw.githubusercontent.com/openai/codex/rust-v${BUNDLED_CODEX_VERSION}/LICENSE`,

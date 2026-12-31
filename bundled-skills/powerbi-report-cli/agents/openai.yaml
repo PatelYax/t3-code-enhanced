@@ -1,0 +1,4 @@
+interface:
+  display_name: "atQor Power BI Report"
+  short_description: "Design, edit, preview, and publish Power BI reports"
+  default_prompt: "Use $powerbi-report-cli to add a report page to my PBIP project and preview it."

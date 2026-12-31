@@ -1,0 +1,4 @@
+interface:
+  display_name: "atQor Image Generation"
+  short_description: "Generate and edit images with atQor"
+  default_prompt: "Use $image-generation to create a wide website hero image from my brief or edit an image I upload."
